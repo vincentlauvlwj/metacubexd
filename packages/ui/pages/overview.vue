@@ -386,6 +386,18 @@ watch(
 
 <template>
   <div class="flex h-full flex-col gap-4 overflow-x-hidden overflow-y-auto p-2">
+    <!-- Endpoint Info -->
+    <div
+      v-if="endpointStore.currentEndpoint?.url"
+      class="animate-fade-slide-in flex items-center justify-center gap-2 rounded-lg border border-primary/15 bg-primary/8 px-4 py-3"
+    >
+      <IconServer :size="18" class="text-primary" />
+      <span class="text-sm text-base-content/60">{{ t('connectedTo') }}:</span>
+      <span class="font-mono text-sm font-medium text-base-content">{{
+        endpointStore.currentEndpoint?.url
+      }}</span>
+    </div>
+
     <!-- First-run nudge: shown only when the agent is present and no base
          profile exists yet (self-gating; nothing in web mode). -->
     <OnboardingEmptyState context="overview" />
@@ -519,18 +531,6 @@ watch(
           </span>
         </div>
       </div>
-    </div>
-
-    <!-- Endpoint Info -->
-    <div
-      v-if="endpointStore.currentEndpoint?.url"
-      class="animate-fade-slide-in flex items-center justify-center gap-2 rounded-lg border border-primary/15 bg-primary/8 px-4 py-3 [animation-delay:300ms]"
-    >
-      <IconServer :size="18" class="text-primary" />
-      <span class="text-sm text-base-content/60">{{ t('connectedTo') }}:</span>
-      <span class="font-mono text-sm font-medium text-base-content">{{
-        endpointStore.currentEndpoint?.url
-      }}</span>
     </div>
 
     <!-- Charts Grid -->
