@@ -71,6 +71,8 @@ const connectionsInitialData = computed(() => [
   [...globalStore.connectionCountHistory],
 ])
 
+const chartBorderColor = 'var(--color-base-200)'
+
 // Flow chart (pie chart) options
 const flowChartOptions = computed<Highcharts.Options>(() => ({
   chart: {
@@ -101,6 +103,7 @@ const flowChartOptions = computed<Highcharts.Options>(() => ({
   },
   plotOptions: {
     pie: {
+      borderColor: chartBorderColor,
       allowPointSelect: true,
       cursor: 'pointer',
       dataLabels: {
@@ -187,6 +190,7 @@ const networkTypesChartOptions = computed<Highcharts.Options>(() => {
     },
     plotOptions: {
       pie: {
+        borderColor: chartBorderColor,
         allowPointSelect: true,
         cursor: 'pointer',
         dataLabels: {
@@ -300,6 +304,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
     },
     plotOptions: {
       bar: {
+        borderColor: chartBorderColor,
         dataLabels: {
           enabled: false,
         },
