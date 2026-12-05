@@ -27,24 +27,8 @@ function handleProviderChange(event: Event) {
 
 <template>
   <div class="rounded-xl border border-base-content/10 bg-base-200 p-4">
-    <div class="mb-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <div
-          class="flex h-8 w-8 items-center justify-center rounded-lg text-primary"
-          style="
-            background: color-mix(
-              in oklab,
-              var(--color-primary) 15%,
-              transparent
-            );
-          "
-        >
-          <IconWorld :size="18" />
-        </div>
-        <h3 class="m-0 text-[0.9375rem] font-semibold text-base-content">
-          {{ t('currentIP') }}
-        </h3>
-      </div>
+    <div class="mb-3.5 flex min-h-8 items-start justify-between gap-3">
+      <OverviewCardTitle :icon="IconWorld" :title="t('currentIP')" />
       <div class="flex items-center gap-1.5">
         <select
           :value="currentProvider"

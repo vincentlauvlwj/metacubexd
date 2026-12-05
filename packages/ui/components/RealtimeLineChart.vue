@@ -16,7 +16,7 @@ interface SeriesConfig {
 }
 
 interface Props {
-  title: string
+  title?: string
   seriesConfig: SeriesConfig[]
   isLoading?: boolean
   history: ChartDataPoint[][]
@@ -27,6 +27,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  title: '',
   isLoading: false,
   valueMode: 'bytes',
   isRate: false,
@@ -75,13 +76,7 @@ function createChartOptions(): Highcharts.Options {
       },
     },
     legend: {
-      enabled: true,
-      itemStyle: {
-        color: themeColors.textColor,
-      },
-      itemHoverStyle: {
-        color: themeColors.textColorHover,
-      },
+      enabled: false,
     },
     xAxis: {
       type: 'datetime',
@@ -243,10 +238,6 @@ watch(
               backgroundColor: themeColors.backgroundColor,
             },
             title: { style: { color: themeColors.textColor } },
-            legend: {
-              itemStyle: { color: themeColors.textColor },
-              itemHoverStyle: { color: themeColors.textColorHover },
-            },
             xAxis: {
               labels: { style: { color: themeColors.textColor } },
               lineColor: themeColors.lineColor,

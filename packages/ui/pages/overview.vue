@@ -2,7 +2,9 @@
 import type Highcharts from 'highcharts'
 import {
   IconArrowDownRight,
+  IconArrowsUpDown,
   IconArrowUpRight,
+  IconChartBarPopular,
   IconChevronDown,
   IconCloud,
   IconCpu,
@@ -66,173 +68,6 @@ const connectionsSeriesConfig = computed(() => [
 
 const connectionsHistory = [globalStore.connectionCountHistory]
 
-const chartBorderColor = 'var(--color-base-200)'
-
-// Flow chart (pie chart) options
-const flowChartOptions = computed<Highcharts.Options>(() => ({
-  chart: {
-    type: 'pie',
-    backgroundColor: themeColors.value.backgroundColor,
-    animation: false,
-  },
-  credits: {
-    enabled: false,
-  },
-  accessibility: {
-    enabled: false,
-  },
-  title: {
-    text: t('flow'),
-    style: {
-      color: themeColors.value.textColor,
-    },
-  },
-  tooltip: {
-    pointFormatter() {
-      const value = this.y || 0
-      const percent =
-        (this as Highcharts.Point & { percentage?: number }).percentage || 0
-
-      return `${this.name}<br/>${byteSize(value).toString()} (${percent.toFixed(1)}%)`
-    },
-  },
-  plotOptions: {
-    pie: {
-      borderColor: chartBorderColor,
-      allowPointSelect: true,
-      cursor: 'pointer',
-      dataLabels: {
-        enabled: false,
-      },
-      showInLegend: true,
-      animation: false,
-    },
-  },
-  legend: {
-    itemStyle: {
-      color: themeColors.value.textColor,
-    },
-    itemHoverStyle: {
-      color: themeColors.value.textColorHover,
-    },
-  },
-  series: [
-    {
-      type: 'pie',
-      name: t('flow'),
-      data: [
-        {
-          name: t('downloadTotal'),
-          y: connectionsStore.latestConnectionMsg?.downloadTotal || 0,
-          color: themeColors.value.seriesColors[0],
-        },
-        {
-          name: t('uploadTotal'),
-          y: connectionsStore.latestConnectionMsg?.uploadTotal || 0,
-          color: themeColors.value.seriesColors[1],
-        },
-      ],
-    },
-  ],
-}))
-
-// Network types pie chart options
-const networkTypesChartOptions = computed<Highcharts.Options>(() => {
-  const connections = connectionsStore.activeConnections
-
-  // Count TCP vs UDP
-  let tcpCount = 0
-  let udpCount = 0
-  let otherCount = 0
-
-  connections.forEach((conn) => {
-    const network = conn.metadata.network?.toLowerCase() || ''
-    if (network === 'tcp') {
-      tcpCount++
-    } else if (network === 'udp') {
-      udpCount++
-    } else {
-      otherCount++
-    }
-  })
-
-  return {
-    chart: {
-      type: 'pie',
-      backgroundColor: themeColors.value.backgroundColor,
-      animation: false,
-    },
-    credits: {
-      enabled: false,
-    },
-    accessibility: {
-      enabled: false,
-    },
-    title: {
-      text: t('networkTypes'),
-      style: {
-        color: themeColors.value.textColor,
-      },
-    },
-    tooltip: {
-      pointFormatter() {
-        const value = this.y || 0
-        const percent =
-          (this as Highcharts.Point & { percentage?: number }).percentage || 0
-
-        return `${this.name}: <b>${value}</b> (${percent.toFixed(1)}%)`
-      },
-    },
-    plotOptions: {
-      pie: {
-        borderColor: chartBorderColor,
-        allowPointSelect: true,
-        cursor: 'pointer',
-        dataLabels: {
-          enabled: false,
-        },
-        showInLegend: true,
-        animation: false,
-      },
-    },
-    legend: {
-      itemStyle: {
-        color: themeColors.value.textColor,
-      },
-      itemHoverStyle: {
-        color: themeColors.value.textColorHover,
-      },
-    },
-    series: [
-      {
-        type: 'pie',
-        name: t('networkTypes'),
-        data: [
-          {
-            name: t('tcp'),
-            y: tcpCount,
-            color: themeColors.value.seriesColors[0],
-          },
-          {
-            name: t('udp'),
-            y: udpCount,
-            color: themeColors.value.seriesColors[1],
-          },
-          ...(otherCount > 0
-            ? [
-                {
-                  name: t('other'),
-                  y: otherCount,
-                  color: themeColors.value.seriesColors[2],
-                },
-              ]
-            : []),
-        ],
-      },
-    ],
-  }
-})
-
 // Top proxies bar chart options
 const topProxiesChartOptions = computed<Highcharts.Options>(() => {
   const speedByName = connectionsStore.speedGroupByName
@@ -258,12 +93,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
     accessibility: {
       enabled: false,
     },
-    title: {
-      text: t('topProxies'),
-      style: {
-        color: themeColors.value.textColor,
-      },
-    },
+    title: { text: '' },
     xAxis: {
       categories,
       labels: {
@@ -299,7 +129,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
     },
     plotOptions: {
       bar: {
-        borderColor: chartBorderColor,
+        borderColor: 'var(--color-base-200)',
         dataLabels: {
           enabled: false,
         },
@@ -467,75 +297,63 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
       </div>
     </div>
 
-    <!-- Charts Grid -->
-    <div class="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      <div
-        class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:350ms] lg:h-80"
+    <!-- Match the former network info row: both info cards size it from md up,
+         and the latency card alone sizes it on smaller screens. -->
+    <div
+      class="grid min-w-0 shrink-0 auto-rows-fr grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3"
+    >
+      <OverviewChartCard
+        :icon="IconArrowsUpDown"
+        :title="t('traffic')"
+        class="gap-2 [animation-delay:350ms] sm:gap-3"
       >
         <RealtimeLineChart
-          :title="t('traffic')"
           :series-config="trafficSeriesConfig"
           :history="trafficHistory"
           :window-end="chartWindowEnd"
           is-rate
         />
-      </div>
+      </OverviewChartCard>
 
-      <div
-        class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:400ms] lg:h-80"
+      <OverviewChartCard
+        :icon="IconPlugConnected"
+        :title="t('connectionsChart')"
+        class="gap-2 [animation-delay:400ms] sm:gap-3"
       >
         <RealtimeLineChart
-          :title="t('connectionsChart')"
           :series-config="connectionsSeriesConfig"
           :history="connectionsHistory"
           :window-end="chartWindowEnd"
           value-mode="number"
         />
-      </div>
+      </OverviewChartCard>
 
-      <div
-        class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:450ms] lg:h-80"
+      <OverviewChartCard
+        :icon="IconCpu"
+        :title="t('memory')"
+        class="gap-2 [animation-delay:450ms] sm:gap-3"
       >
         <RealtimeLineChart
-          :title="t('memory')"
           :series-config="memorySeriesConfig"
           :history="memoryHistory"
           :window-end="chartWindowEnd"
         />
-      </div>
+      </OverviewChartCard>
 
-      <div
-        class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:500ms] lg:h-80"
-      >
-        <HighchartsAutoSize
-          :options="flowChartOptions"
-          :is-loading="!connectionsStore.latestConnectionMsg"
-        />
-      </div>
-
-      <div
-        class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:550ms] lg:h-80"
-      >
-        <HighchartsAutoSize
-          :options="networkTypesChartOptions"
-          :is-loading="!connectionsStore.latestConnectionMsg"
-        />
-      </div>
-
-      <div
-        class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:600ms] lg:h-80"
+      <OverviewChartCard
+        :icon="IconChartBarPopular"
+        :title="t('topProxies')"
+        class="[animation-delay:500ms]"
       >
         <HighchartsAutoSize
           :options="topProxiesChartOptions"
           :is-loading="!connectionsStore.latestConnectionMsg"
         />
-      </div>
-    </div>
+      </OverviewChartCard>
 
-    <!-- Network Info Section -->
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <IPInfoCard />
-      <LatencyCard />
+      <LatencyCard class="min-w-0" />
+
+      <IPInfoCard class="min-w-0 max-md:overflow-y-auto max-md:contain-size" />
     </div>
 
     <!-- Network Topology -->
@@ -546,10 +364,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
           configStore.showNetworkTopology = !configStore.showNetworkTopology
         "
       >
-        <div class="flex items-center gap-2 font-semibold text-base-content">
-          <IconNetwork :size="20" />
-          <h3>{{ t('networkTopology') }}</h3>
-        </div>
+        <OverviewCardTitle :icon="IconNetwork" :title="t('networkTopology')" />
         <button
           class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-base-content transition-colors duration-200 hover:bg-base-content/10"
         >

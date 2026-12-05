@@ -41,12 +41,7 @@ function getLatencyBarClass(latency: number | null | undefined) {
 <template>
   <div class="rounded-xl border border-base-content/10 bg-base-200 p-4">
     <div class="mb-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <IconActivity class="h-5 w-5 text-primary" />
-        <h3 class="m-0 text-base font-semibold text-base-content">
-          {{ t('networkLatency') }}
-        </h3>
-      </div>
+      <OverviewCardTitle :icon="IconActivity" :title="t('networkLatency')" />
       <div class="flex items-center gap-2">
         <span
           v-if="averageLatency !== null"
