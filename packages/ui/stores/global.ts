@@ -1,6 +1,6 @@
 import type { ChartDataPoint, MemoryData, TrafficData } from '~/types'
 import { defineStore } from 'pinia'
-import { CHART_MAX_XAXIS } from '~/constants'
+import { appendChartSample } from '~/utils/realtimeChartWindow'
 
 export const useGlobalStore = defineStore('global', () => {
   // Root element ref (for portal mounting, etc.)
@@ -13,8 +13,7 @@ export const useGlobalStore = defineStore('global', () => {
   const latestMemory = ref<MemoryData | null>(null)
 
   // Chart history buffers, persisted across page navigation. Deliberately
-  // NON-reactive: charts read a snapshot once on mount (via initialData) and
-  // are then updated imperatively through addPoint/setData. Deep reactivity
+  // NON-reactive: charts read these buffers on their own refresh cycle. Deep reactivity
   // here only cost CPU — proxying every [time, value] pair and re-running
   // consumer computeds — on each per-second push, for no rendering benefit.
   // markRaw keeps them raw even though Pinia exposes them through a reactive
@@ -46,34 +45,16 @@ export const useGlobalStore = defineStore('global', () => {
     download: number,
     upload: number,
   ) => {
-    trafficChartHistory.download.push([time, download])
-    trafficChartHistory.upload.push([time, upload])
-
-    // Keep only the last CHART_MAX_XAXIS points
-    if (trafficChartHistory.download.length > CHART_MAX_XAXIS) {
-      trafficChartHistory.download.shift()
-    }
-    if (trafficChartHistory.upload.length > CHART_MAX_XAXIS) {
-      trafficChartHistory.upload.shift()
-    }
+    appendChartSample(trafficChartHistory.download, time, download)
+    appendChartSample(trafficChartHistory.upload, time, upload)
   }
 
   const addMemoryDataPoint = (time: number, value: number) => {
-    memoryChartHistory.push([time, value])
-
-    // Keep only the last CHART_MAX_XAXIS points
-    if (memoryChartHistory.length > CHART_MAX_XAXIS) {
-      memoryChartHistory.shift()
-    }
+    appendChartSample(memoryChartHistory, time, value)
   }
 
   const addConnectionCountDataPoint = (time: number, count: number) => {
-    connectionCountHistory.push([time, count])
-
-    // Keep only the last CHART_MAX_XAXIS points
-    if (connectionCountHistory.length > CHART_MAX_XAXIS) {
-      connectionCountHistory.shift()
-    }
+    appendChartSample(connectionCountHistory, time, count)
   }
 
   const clearChartHistory = () => {

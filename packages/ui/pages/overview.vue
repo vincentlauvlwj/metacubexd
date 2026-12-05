@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type Highcharts from 'highcharts'
-import type { ChartRef } from '~/components/RealtimeLineChart.vue'
 import {
   IconArrowDownRight,
   IconArrowUpRight,
@@ -13,6 +12,7 @@ import {
 } from '@tabler/icons-vue'
 import byteSize from 'byte-size'
 import { getChartThemeColors } from '~/utils'
+import { REALTIME_UPDATE_MS } from '~/utils/realtimeChartWindow'
 
 const { t } = useI18n()
 
@@ -39,10 +39,7 @@ const themeColors = computed(() => {
   return getChartThemeColors()
 })
 
-// Chart refs
-const trafficChartRef = ref<{ chartRef: ChartRef }>()
-const memoryChartRef = ref<{ chartRef: ChartRef }>()
-const connectionsChartRef = ref<{ chartRef: ChartRef }>()
+const chartWindowEnd = useTimestamp({ interval: REALTIME_UPDATE_MS })
 
 // Traffic chart config
 const trafficSeriesConfig = computed(() => [
@@ -50,26 +47,24 @@ const trafficSeriesConfig = computed(() => [
   { name: t('up'), color: themeColors.value.seriesColors[1] },
 ])
 
-const trafficInitialData = computed(() => [
-  [...globalStore.trafficChartHistory.download],
-  [...globalStore.trafficChartHistory.upload],
-])
+const trafficHistory = [
+  globalStore.trafficChartHistory.download,
+  globalStore.trafficChartHistory.upload,
+]
 
 // Memory chart config
 const memorySeriesConfig = computed(() => [
   { name: t('memory'), color: themeColors.value.seriesColors[2] },
 ])
 
-const memoryInitialData = computed(() => [[...globalStore.memoryChartHistory]])
+const memoryHistory = [globalStore.memoryChartHistory]
 
 // Connections count chart config
 const connectionsSeriesConfig = computed(() => [
   { name: t('activeConnections'), color: themeColors.value.seriesColors[3] },
 ])
 
-const connectionsInitialData = computed(() => [
-  [...globalStore.connectionCountHistory],
-])
+const connectionsHistory = [globalStore.connectionCountHistory]
 
 const chartBorderColor = 'var(--color-base-200)'
 
@@ -321,67 +316,6 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
     ],
   }
 })
-
-// Track previous times to prevent duplicate points on remount
-let prevTrafficTime = globalStore.trafficChartHistory.download.at(-1)?.[0] ?? 0
-
-let prevMemoryTime = globalStore.memoryChartHistory.at(-1)?.[0] ?? 0
-
-let prevConnectionsTime = globalStore.connectionCountHistory.at(-1)?.[0] ?? 0
-
-// Watch for traffic updates and add to chart
-watch(
-  () => globalStore.latestTraffic,
-  (newTraffic) => {
-    if (newTraffic && trafficChartRef.value?.chartRef) {
-      const time = Date.now()
-
-      // Only add points if time has advanced (prevents duplicate points on remount)
-      if (time > prevTrafficTime) {
-        trafficChartRef.value.chartRef.addPoints([
-          { seriesIndex: 0, time, value: newTraffic.down },
-          { seriesIndex: 1, time, value: newTraffic.up },
-        ])
-        // Data points are now added by WebSocket handler in useWebSocket.ts
-        prevTrafficTime = time
-      }
-    }
-  },
-)
-
-// Watch for memory updates and add to chart
-watch(
-  () => globalStore.latestMemory?.inuse,
-  (newMemory) => {
-    if (newMemory && memoryChartRef.value?.chartRef) {
-      const time = Date.now()
-
-      // Only add points if time has advanced (prevents duplicate points on remount)
-      if (time > prevMemoryTime) {
-        memoryChartRef.value.chartRef.addPoint(0, time, newMemory)
-        // Data points are now added by WebSocket handler in useWebSocket.ts
-        prevMemoryTime = time
-      }
-    }
-  },
-)
-
-// Watch for connection count updates and add to chart
-watch(
-  () => connectionsStore.latestConnectionMsg?.connections?.length,
-  (newCount) => {
-    if (newCount !== undefined && connectionsChartRef.value?.chartRef) {
-      const time = Date.now()
-
-      // Only add points if time has advanced (prevents duplicate points on remount)
-      if (time > prevConnectionsTime) {
-        connectionsChartRef.value.chartRef.addPoint(0, time, newCount)
-        // Data points are now added by WebSocket handler in useWebSocket.ts
-        prevConnectionsTime = time
-      }
-    }
-  },
-)
 </script>
 
 <template>
@@ -539,11 +473,10 @@ watch(
         class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:350ms] lg:h-80"
       >
         <RealtimeLineChart
-          ref="trafficChartRef"
           :title="t('traffic')"
           :series-config="trafficSeriesConfig"
-          :initial-data="trafficInitialData"
-          :is-loading="!globalStore.latestTraffic"
+          :history="trafficHistory"
+          :window-end="chartWindowEnd"
           is-rate
         />
       </div>
@@ -552,11 +485,10 @@ watch(
         class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:400ms] lg:h-80"
       >
         <RealtimeLineChart
-          ref="connectionsChartRef"
           :title="t('connectionsChart')"
           :series-config="connectionsSeriesConfig"
-          :initial-data="connectionsInitialData"
-          :is-loading="!connectionsStore.latestConnectionMsg"
+          :history="connectionsHistory"
+          :window-end="chartWindowEnd"
           value-mode="number"
         />
       </div>
@@ -565,11 +497,10 @@ watch(
         class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:450ms] lg:h-80"
       >
         <RealtimeLineChart
-          ref="memoryChartRef"
           :title="t('memory')"
           :series-config="memorySeriesConfig"
-          :initial-data="memoryInitialData"
-          :is-loading="!globalStore.latestMemory"
+          :history="memoryHistory"
+          :window-end="chartWindowEnd"
         />
       </div>
 

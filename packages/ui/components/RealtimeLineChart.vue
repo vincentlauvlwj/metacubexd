@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import type Highcharts from 'highcharts'
+import type { ChartDataPoint } from '~/types'
 import byteSize from 'byte-size'
 import { loadHighcharts } from '~/composables/useHighcharts'
-import { CHART_MAX_XAXIS } from '~/constants'
 import { getChartThemeColors } from '~/utils'
+import {
+  getRealtimeChartData,
+  REALTIME_UPDATE_MS,
+  REALTIME_WINDOW_MS,
+} from '~/utils/realtimeChartWindow'
 
 interface SeriesConfig {
   name: string
@@ -14,7 +19,8 @@ interface Props {
   title: string
   seriesConfig: SeriesConfig[]
   isLoading?: boolean
-  initialData?: [number, number][][]
+  history: ChartDataPoint[][]
+  windowEnd: number
   valueMode?: 'bytes' | 'number'
   /** Whether the values represent a rate (e.g. traffic in bytes/s) */
   isRate?: boolean
@@ -22,15 +28,9 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   isLoading: false,
-  initialData: () => [],
   valueMode: 'bytes',
   isRate: false,
 })
-
-// Expose methods for parent component to add data points
-const emit = defineEmits<{
-  chartReady: [ref: ChartRef]
-}>()
 
 // Format value based on mode
 const formatValue = (value: number, withSuffix = false) => {
@@ -40,14 +40,6 @@ const formatValue = (value: number, withSuffix = false) => {
   return withSuffix && props.isRate
     ? `${byteSize(value).toString()}/s`
     : byteSize(value).toString()
-}
-
-export interface ChartRef {
-  addPoint: (seriesIndex: number, time: number, value: number) => void
-  addPoints: (
-    points: { seriesIndex: number; time: number; value: number }[],
-  ) => void
-  setSeriesData: (seriesIndex: number, data: [number, number][]) => void
 }
 
 const containerRef = ref<HTMLDivElement>()
@@ -64,8 +56,9 @@ function createChartOptions(): Highcharts.Options {
     chart: {
       type: 'areaspline',
       animation: {
-        duration: 800,
-        easing: 'linear',
+        // Let Highcharts finish the SVG path before the next sample starts.
+        duration: REALTIME_UPDATE_MS - 50,
+        easing: (progress: number) => progress,
       },
       backgroundColor: themeColors.backgroundColor,
     },
@@ -92,15 +85,15 @@ function createChartOptions(): Highcharts.Options {
     },
     xAxis: {
       type: 'datetime',
+      min: props.windowEnd - REALTIME_WINDOW_MS,
+      max: props.windowEnd,
+      minRange: 0,
       tickPixelInterval: 100,
       labels: {
         style: {
           color: themeColors.textColor,
         },
-        formatter() {
-          const date = new Date(this.value as number)
-          return `${date.getMinutes().toString().padStart(2, '0')}:${date.getSeconds().toString().padStart(2, '0')}`
-        },
+        format: '{value:%H:%M:%S}',
       },
       lineColor: themeColors.lineColor,
       tickColor: themeColors.tickColor,
@@ -123,8 +116,7 @@ function createChartOptions(): Highcharts.Options {
     tooltip: {
       shared: true,
       formatter() {
-        const date = new Date(this.x as number)
-        const timeStr = `${date.getMinutes().toString().padStart(2, '0')}:${date.getSeconds().toString().padStart(2, '0')}`
+        const timeStr = this.series.chart.time.dateFormat('%H:%M:%S', this.x)
         let html = `<b>${timeStr}</b><br/>`
 
         this.points?.forEach((point) => {
@@ -157,69 +149,25 @@ function createChartOptions(): Highcharts.Options {
         themeColors.seriesColors[index] ||
         hc?.getOptions().colors?.[index] ||
         `hsl(${index * 120}, 70%, 50%)`,
-      data: (props.initialData?.[index] || []) as [number, number][],
+      data: getRealtimeChartData(props.history[index] ?? [], props.windowEnd),
     })),
   }
 }
 
-// Chart ref methods
-const chartRef: ChartRef = {
-  addPoint: (seriesIndex: number, time: number, value: number) => {
-    if (chart?.series[seriesIndex]) {
-      const shift = chart.series[seriesIndex].data.length >= CHART_MAX_XAXIS
-      chart.series[seriesIndex].addPoint([time, value], true, shift, {
-        duration: 800,
-        easing: 'linear',
-      })
-    }
-  },
-  addPoints: (
-    points: { seriesIndex: number; time: number; value: number }[],
-  ) => {
+watch(
+  () => props.windowEnd,
+  (end) => {
     if (!chart) return
-
-    // Group points by series
-    const pointsBySeriesMap = new Map<
-      number,
-      { time: number; value: number }[]
-    >()
-
-    points.forEach((p) => {
-      if (!pointsBySeriesMap.has(p.seriesIndex)) {
-        pointsBySeriesMap.set(p.seriesIndex, [])
-      }
-      pointsBySeriesMap.get(p.seriesIndex)!.push({
-        time: p.time,
-        value: p.value,
-      })
+    chart.xAxis[0]?.setExtremes(end - REALTIME_WINDOW_MS, end, false)
+    chart.series.forEach((series, index) => {
+      series.setData(
+        getRealtimeChartData(props.history[index] ?? [], end),
+        false,
+      )
     })
-
-    // Add points to each series
-    pointsBySeriesMap.forEach((seriesPoints, seriesIndex) => {
-      const series = chart?.series[seriesIndex]
-      if (series) {
-        seriesPoints.forEach((point) => {
-          const shift = series.data.length >= CHART_MAX_XAXIS
-          series.addPoint([point.time, point.value], false, shift)
-        })
-      }
-    })
-
-    // Redraw all at once
-    chart.redraw({
-      duration: 800,
-      easing: 'linear',
-    })
+    chart.redraw()
   },
-  setSeriesData: (seriesIndex: number, data: [number, number][]) => {
-    if (chart?.series[seriesIndex]) {
-      chart.series[seriesIndex].setData(data, true, false, false)
-    }
-  },
-}
-
-// Expose chartRef
-defineExpose({ chartRef })
+)
 
 onMounted(async () => {
   if (!containerRef.value) return
@@ -229,9 +177,6 @@ onMounted(async () => {
   if (!containerRef.value) return
 
   chart = hc.chart(containerRef.value, createChartOptions())
-
-  // Emit chart ready event
-  emit('chartReady', chartRef)
 
   resizeObserver = new ResizeObserver(() => {
     if (chart && containerRef.value) {
