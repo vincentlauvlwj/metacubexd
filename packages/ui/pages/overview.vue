@@ -551,9 +551,13 @@ watch(
       <div
         class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:400ms] lg:h-80"
       >
-        <HighchartsAutoSize
-          :options="flowChartOptions"
+        <RealtimeLineChart
+          ref="connectionsChartRef"
+          :title="t('connectionsChart')"
+          :series-config="connectionsSeriesConfig"
+          :initial-data="connectionsInitialData"
           :is-loading="!connectionsStore.latestConnectionMsg"
+          value-mode="number"
         />
       </div>
 
@@ -572,13 +576,9 @@ watch(
       <div
         class="animate-fade-slide-in h-72 min-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-2 [animation-delay:500ms] lg:h-80"
       >
-        <RealtimeLineChart
-          ref="connectionsChartRef"
-          :title="t('connectionsChart')"
-          :series-config="connectionsSeriesConfig"
-          :initial-data="connectionsInitialData"
+        <HighchartsAutoSize
+          :options="flowChartOptions"
           :is-loading="!connectionsStore.latestConnectionMsg"
-          value-mode="number"
         />
       </div>
 
