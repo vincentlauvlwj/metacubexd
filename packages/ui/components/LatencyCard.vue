@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { IconActivity, IconRefresh } from '@tabler/icons-vue'
 import { useLatencyTest } from '~/composables/useLatencyTest'
+import { getLatencyClassName } from '~/utils'
 
 const { t } = useI18n()
+const configStore = useConfigStore()
 
 const { allResults, isTestingAll, testAllLatencies, averageLatency } =
   useLatencyTest()
@@ -12,13 +14,9 @@ onMounted(() => {
   testAllLatencies()
 })
 
-function getLatencyBadgeClass(latency: number | null | undefined) {
-  if (latency === null || latency === undefined)
-    return 'bg-base-content/10 text-base-content/50'
-  if (latency < 100) return 'bg-success/15 text-success'
-  if (latency < 300) return 'bg-warning/15 text-warning'
-
-  return 'bg-error/15 text-error'
+function getLatencyColor(latency: number | null | undefined) {
+  const thresholds = configStore.latencyQualityMap
+  return getLatencyClassName(latency ?? thresholds.NOT_CONNECTED, thresholds)
 }
 
 function getLatencyBarWidth(latency: number | null | undefined) {
@@ -27,14 +25,6 @@ function getLatencyBarWidth(latency: number | null | undefined) {
   const percentage = Math.min((latency / 500) * 100, 100)
 
   return `${percentage}%`
-}
-
-function getLatencyBarClass(latency: number | null | undefined) {
-  if (latency === null || latency === undefined) return 'bg-base-content/20'
-  if (latency < 100) return 'bg-success'
-  if (latency < 300) return 'bg-warning'
-
-  return 'bg-error'
 }
 </script>
 
@@ -45,8 +35,8 @@ function getLatencyBarClass(latency: number | null | undefined) {
       <div class="flex items-center gap-2">
         <span
           v-if="averageLatency !== null"
-          class="rounded-md px-2 py-1 text-xs font-semibold"
-          :class="getLatencyBadgeClass(averageLatency)"
+          class="rounded-md bg-current/15 px-2 py-1 text-xs font-semibold"
+          :class="getLatencyColor(averageLatency)"
         >
           {{ t('average') }}: {{ averageLatency }}ms
         </span>
@@ -70,6 +60,7 @@ function getLatencyBarClass(latency: number | null | undefined) {
         v-for="item in allResults"
         :key="item.url"
         class="flex items-center gap-3"
+        :class="getLatencyColor(item.result?.latency)"
       >
         <span
           class="w-20 shrink-0 overflow-hidden text-sm text-ellipsis whitespace-nowrap text-base-content"
@@ -78,14 +69,11 @@ function getLatencyBarClass(latency: number | null | undefined) {
         </span>
         <div class="h-2 flex-1 overflow-hidden rounded-full bg-base-content/10">
           <div
-            class="h-full rounded-full transition-[width] duration-500 ease-out"
-            :class="getLatencyBarClass(item.result?.latency)"
+            class="h-full rounded-full bg-current transition-[width] duration-500 ease-out"
             :style="{ width: getLatencyBarWidth(item.result?.latency) }"
           />
         </div>
-        <span
-          class="w-16 shrink-0 text-right font-mono text-sm text-base-content"
-        >
+        <span class="w-16 shrink-0 text-right font-mono text-sm">
           <span
             v-if="item.result?.status === 'pending'"
             class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-base-content/20 border-t-primary"
@@ -93,7 +81,7 @@ function getLatencyBarClass(latency: number | null | undefined) {
           <span v-else-if="item.result?.status === 'success'">
             {{ item.result.latency }}ms
           </span>
-          <span v-else-if="item.result?.status === 'error'" class="text-error">
+          <span v-else-if="item.result?.status === 'error'">
             {{ t('timeout') }}
           </span>
           <span v-else class="text-base-content/40">-</span>

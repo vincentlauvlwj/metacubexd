@@ -259,7 +259,7 @@ watch(
 </script>
 
 <template>
-  <div class="relative h-full w-full">
+  <div class="realtime-line-chart relative h-full w-full">
     <div
       v-if="isLoading"
       class="absolute inset-0 flex items-center justify-center"

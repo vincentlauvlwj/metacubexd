@@ -93,11 +93,11 @@ MetaCubeXD should read like a precision instrument: live values remain stable an
 legible, controls give immediate feedback, and state changes never depend on
 decoration alone. The default `sunset` theme provides the reference palette, but
 the implementation is built on daisyUI semantic roles so it remains correct
-across all 32 selectable themes and user overrides.
+across all selectable themes and user overrides.
 
 **Key characteristics:**
 
-- Dark-default (`sunset`), theme-swappable across 32 daisyUI themes; the semantic role is the contract.
+- The default theme is `sunset`. The light `graphite` theme uses a cool gray canvas and near-white cards. Its charts use blue for download, teal for upload, violet for connections, berry for memory, and indigo for proxy rankings. Overview latency readings, bars, and the average badge use the proxy page’s green, yellow, and red bands and follow its configured thresholds.
 - Elastic-physics motion, applied only to real controls and state changes.
 - Information-dense but hierarchy-first; tabular numerics for live-updating figures.
 - Full parity across desktop and mobile; keyboard-reachable with visible focus rings.
@@ -115,7 +115,7 @@ document should be updated in the same change.
 
 - [`assets/css/main.css`](./assets/css/main.css) owns global typography, motion,
   elevation, focus, reduced-motion behavior, and daisyUI theme enablement.
-- [`constants/index.ts`](./constants/index.ts) owns the 32 themes exposed by the
+- [`constants/index.ts`](./constants/index.ts) owns the themes exposed by the
   theme selector.
 - [`utils/index.ts`](./utils/index.ts) owns latency-band classification and its
   current color classes; [`stores/config.ts`](./stores/config.ts) owns
@@ -152,7 +152,7 @@ A dark, cool-slate foundation carrying one warm accent (terracotta) with violet 
 
 ### Named Rules
 
-**The Role-Is-The-Contract Rule.** Never hardcode a hex or a raw Tailwind color (`text-red-500`) for a themeable surface. Bind to the daisyUI role (`text-error`, `bg-primary`, `var(--color-base-content)`) so it re-resolves under all 32 themes and honors user color overrides. Raw palette colors are a bug the moment the theme changes.
+**The Role-Is-The-Contract Rule.** Never hardcode a hex or a raw Tailwind color (`text-red-500`) for a themeable surface. Bind to the daisyUI role (`text-error`, `bg-primary`, `var(--color-base-content)`) so it re-resolves under all themes and honors user color overrides. Raw palette colors are a bug the moment the theme changes.
 
 **The One Signal Rule.** Terracotta Signal marks the _one_ primary action or current selection on a surface. If two things on screen are both terracotta-primary, one of them is wrong.
 
@@ -239,7 +239,7 @@ works under light and dark themes.
 ### Do
 
 - **Do** bind color to daisyUI roles (`bg-primary`, `text-error`, `var(--color-base-content)`) so every surface survives a theme switch and honors user color overrides.
-- **Do** verify body text clears ≥4.5:1 (large/bold ≥3:1) **under every enabled theme**, not just `sunset` — placeholders included. All 32 themes ship; all 32 must read.
+- **Do** verify body text clears ≥4.5:1 (large/bold ≥3:1) **under every enabled theme**, not just `sunset` — placeholders included.
 - **Do** reserve motion for state and action: hover lift, tactile press, latency flip, page cross-fade. Each animation has its `prefers-reduced-motion` fallback (already handled globally).
 - **Do** use `tabular-nums` for every live-updating figure so columns hold still.
 - **Do** keep the mobile surface at full capability — the bottom nav and responsive tables are the design, not a downgrade.

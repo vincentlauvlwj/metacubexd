@@ -47,7 +47,7 @@ docker compose up -d
 - 📡 Connection tracking and management
 - 📋 Rule viewer with search functionality
 - 📝 Live log streaming
-- 🎨 32 selectable themes with user color overrides
+- 🎨 33 selectable themes, including Graphite, with user color overrides
 - 📱 Fully responsive design for mobile devices
 - 🌐 Seven languages: English, 简体中文, Русский, 日本語, 한국어, Français, فارسی
 - 🖥️ Cross-platform desktop app with bundled kernel

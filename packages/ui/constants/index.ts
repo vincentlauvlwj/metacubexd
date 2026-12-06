@@ -17,6 +17,7 @@ export const themes = [
   'fantasy',
   'forest',
   'garden',
+  'graphite',
   'halloween',
   'lemonade',
   'light',

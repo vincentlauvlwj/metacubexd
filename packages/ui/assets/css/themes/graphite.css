@@ -1,0 +1,75 @@
+@plugin 'daisyui/theme' {
+  name: 'graphite';
+  color-scheme: light;
+
+  --color-base-100: #f3f4f7;
+  --color-base-200: #fdfdfe;
+  --color-base-300: #e2e5eb;
+  --color-base-content: #202227;
+  --color-primary: #353a42;
+  --color-primary-content: #ffffff;
+  --color-secondary: #566780;
+  --color-secondary-content: #ffffff;
+  --color-accent: #676398;
+  --color-accent-content: #ffffff;
+  --color-neutral: #4c525c;
+  --color-neutral-content: #ffffff;
+
+  --color-info: #516681;
+  --color-info-content: #ffffff;
+  --color-success: #29734f;
+  --color-success-content: #ffffff;
+  --color-warning: #806000;
+  --color-warning-content: #ffffff;
+  --color-error: #af4052;
+  --color-error-content: #ffffff;
+
+  --chart-upload: #14867d;
+  --chart-download: #326fba;
+  --chart-memory: #b14f82;
+  --chart-connections: #8058b2;
+  --chart-top-proxies: #5062a9;
+  --icon-ip: #247a93;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+[data-theme='graphite'] .drawer-side > :not(.drawer-overlay) {
+  background: var(--color-base-100);
+}
+
+[data-theme='graphite'] .sidebar-mode-option[aria-current='true'] {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+
+  & > * {
+    color: inherit;
+    font-weight: 600;
+  }
+}
+
+[data-theme='graphite'] .overview-title-icon {
+  color: var(--overview-icon-color, var(--color-primary));
+}
+
+[data-theme='graphite'] .realtime-line-chart {
+  & .highcharts-graph {
+    stroke-width: 1.25px;
+  }
+
+  & .highcharts-series-hover .highcharts-graph {
+    stroke-width: 1.75px;
+  }
+}
+
+[data-theme='graphite'] .overview-stat-card > div:first-child {
+  background-color: var(--color-base-100);
+  color: var(--overview-icon-color, var(--color-neutral));
+}

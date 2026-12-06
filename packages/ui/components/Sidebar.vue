@@ -323,13 +323,14 @@ async function onRestartCore() {
               <button
                 v-for="mode in modes"
                 :key="mode"
-                class="press-tactile flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md border-none bg-transparent px-1.5 py-1.5 text-xs font-medium text-[color-mix(in_oklab,var(--color-base-content)_70%,transparent)] transition-colors duration-200 hover:text-base-content"
+                class="sidebar-mode-option press-tactile flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md border-none bg-transparent px-1.5 py-1.5 text-xs font-medium text-[color-mix(in_oklab,var(--color-base-content)_70%,transparent)] transition-colors duration-200 hover:text-base-content"
                 :class="
                   currentMode === mode
                     ? 'bg-primary/15 text-primary hover:text-primary'
                     : ''
                 "
                 :title="getModeLabel(mode)"
+                :aria-current="currentMode === mode"
                 @click="selectMode(mode)"
               >
                 <span class="truncate">{{ getModeLabel(mode) }}</span>
@@ -384,8 +385,8 @@ async function onRestartCore() {
                     <li v-for="mode in modes" :key="mode">
                       <button
                         role="menuitem"
-                        :data-current="currentMode === mode"
-                        class="flex w-full cursor-pointer items-center justify-between rounded-lg border-none bg-transparent px-2.5 py-2 transition-all duration-150 ease-in-out hover:bg-base-content/8"
+                        :aria-current="currentMode === mode"
+                        class="sidebar-mode-option flex w-full cursor-pointer items-center justify-between rounded-lg border-none bg-transparent px-2.5 py-2 transition-all duration-150 ease-in-out hover:bg-base-content/8"
                         :class="{
                           'bg-primary/15 hover:bg-primary/20':
                             currentMode === mode,

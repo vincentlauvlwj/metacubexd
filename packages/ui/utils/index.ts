@@ -836,8 +836,12 @@ export function getThemeColors() {
 }
 
 // Get chart-specific colors derived from theme
-export function getChartThemeColors() {
+export function getChartThemeColors(
+  firstTrafficSeries: 'upload' | 'download' = 'upload',
+) {
   const theme = getThemeColors()
+  const secondTrafficSeries =
+    firstTrafficSeries === 'upload' ? 'download' : 'upload'
 
   return {
     // Text colors
@@ -847,8 +851,13 @@ export function getChartThemeColors() {
     gridLineColor: theme.base300,
     lineColor: theme.base300,
     tickColor: theme.base300,
-    // Series colors (using theme accent colors)
-    seriesColors: [theme.info, theme.success, theme.warning, theme.error],
+    // The overview draws download first. The traffic widgets draw upload first.
+    seriesColors: [
+      `var(--chart-${firstTrafficSeries}, var(--color-info))`,
+      `var(--chart-${secondTrafficSeries}, var(--color-success))`,
+      'var(--chart-memory, var(--color-warning))',
+      'var(--chart-connections, var(--color-error))',
+    ],
     // Background - use base200 to match card background
     backgroundColor: theme.base200,
   }

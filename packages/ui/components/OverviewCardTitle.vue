@@ -10,7 +10,7 @@ defineProps<{ icon: Component; title: string }>()
   >
     <component
       :is="icon"
-      class="size-5 shrink-0 text-primary"
+      class="overview-title-icon size-5 shrink-0 text-primary"
       aria-hidden="true"
     />
     {{ title }}

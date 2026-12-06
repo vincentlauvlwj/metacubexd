@@ -38,7 +38,7 @@ onMounted(() => {
 const themeColors = computed(() => {
   // Access curTheme to create reactive dependency
   void configStore.curTheme
-  return getChartThemeColors()
+  return getChartThemeColors('download')
 })
 
 const chartWindowEnd = useTimestamp({ interval: REALTIME_UPDATE_MS })
@@ -72,11 +72,12 @@ const connectionsHistory = [globalStore.connectionCountHistory]
 const topProxiesChartOptions = computed<Highcharts.Options>(() => {
   const speedByName = connectionsStore.speedGroupByName
 
-  // Get top 5 proxies by speed, excluding proxy groups
+  // Pin DIRECT above the five fastest proxy nodes, even when idle.
   const sortedProxies = Object.entries(speedByName)
-    .filter(([name]) => !proxiesStore.isProxyGroup(name))
+    .filter(([name]) => name !== 'DIRECT' && !proxiesStore.isProxyGroup(name))
     .sort(([, a], [, b]) => b - a)
     .slice(0, 5)
+  sortedProxies.unshift(['DIRECT', speedByName.DIRECT ?? 0])
 
   const categories = sortedProxies.map(([name]) => name)
   const data = sortedProxies.map(([, speed]) => speed)
@@ -141,7 +142,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
         type: 'bar',
         name: t('traffic'),
         data,
-        color: themeColors.value.seriesColors[0],
+        color: `var(--chart-top-proxies, ${themeColors.value.seriesColors[0]})`,
       },
     ],
   }
@@ -170,6 +171,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
     <div class="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       <div
         class="overview-stat-card animate-fade-slide-in flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-4 transition-all duration-200 [animation-delay:0ms] hover:z-10 hover:-translate-y-0.5 hover:border-base-content/20"
+        style="--overview-icon-color: var(--chart-upload)"
       >
         <div
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-success/15 text-success"
@@ -190,6 +192,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
 
       <div
         class="overview-stat-card animate-fade-slide-in flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-4 transition-all duration-200 [animation-delay:50ms] hover:z-10 hover:-translate-y-0.5 hover:border-base-content/20"
+        style="--overview-icon-color: var(--chart-download)"
       >
         <div
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-info/15 text-info"
@@ -210,6 +213,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
 
       <div
         class="overview-stat-card animate-fade-slide-in flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-4 transition-all duration-200 [animation-delay:100ms] hover:z-10 hover:-translate-y-0.5 hover:border-base-content/20"
+        style="--overview-icon-color: var(--chart-upload)"
       >
         <div
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-secondary/15 text-secondary"
@@ -234,6 +238,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
 
       <div
         class="overview-stat-card animate-fade-slide-in flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-4 transition-all duration-200 [animation-delay:150ms] hover:z-10 hover:-translate-y-0.5 hover:border-base-content/20"
+        style="--overview-icon-color: var(--chart-download)"
       >
         <div
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-secondary/15 text-secondary"
@@ -258,6 +263,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
 
       <div
         class="overview-stat-card animate-fade-slide-in flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-4 transition-all duration-200 [animation-delay:200ms] hover:z-10 hover:-translate-y-0.5 hover:border-base-content/20"
+        style="--overview-icon-color: var(--chart-connections)"
       >
         <div
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-warning/15 text-warning"
@@ -278,6 +284,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
 
       <div
         class="overview-stat-card animate-fade-slide-in flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 p-4 transition-all duration-200 [animation-delay:250ms] hover:z-10 hover:-translate-y-0.5 hover:border-base-content/20"
+        style="--overview-icon-color: var(--chart-memory)"
       >
         <div
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-error/15 text-error"
@@ -305,6 +312,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
       <OverviewChartCard
         :icon="IconArrowsUpDown"
         :title="t('traffic')"
+        style="--overview-icon-color: var(--chart-download)"
         class="gap-2 [animation-delay:350ms] sm:gap-3"
       >
         <RealtimeLineChart
@@ -318,6 +326,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
       <OverviewChartCard
         :icon="IconPlugConnected"
         :title="t('connectionsChart')"
+        style="--overview-icon-color: var(--chart-connections)"
         class="gap-2 [animation-delay:400ms] sm:gap-3"
       >
         <RealtimeLineChart
@@ -331,6 +340,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
       <OverviewChartCard
         :icon="IconCpu"
         :title="t('memory')"
+        style="--overview-icon-color: var(--chart-memory)"
         class="gap-2 [animation-delay:450ms] sm:gap-3"
       >
         <RealtimeLineChart
@@ -343,6 +353,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
       <OverviewChartCard
         :icon="IconChartBarPopular"
         :title="t('topProxies')"
+        style="--overview-icon-color: var(--chart-top-proxies)"
         class="[animation-delay:500ms]"
       >
         <HighchartsAutoSize
@@ -351,9 +362,15 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
         />
       </OverviewChartCard>
 
-      <LatencyCard class="min-w-0" />
+      <LatencyCard
+        class="min-w-0"
+        style="--overview-icon-color: var(--color-green-600)"
+      />
 
-      <IPInfoCard class="min-w-0 max-md:overflow-y-auto max-md:contain-size" />
+      <IPInfoCard
+        class="min-w-0 max-md:overflow-y-auto max-md:contain-size"
+        style="--overview-icon-color: var(--icon-ip)"
+      />
     </div>
 
     <!-- Network Topology -->
@@ -364,7 +381,11 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
           configStore.showNetworkTopology = !configStore.showNetworkTopology
         "
       >
-        <OverviewCardTitle :icon="IconNetwork" :title="t('networkTopology')" />
+        <OverviewCardTitle
+          :icon="IconNetwork"
+          :title="t('networkTopology')"
+          style="--overview-icon-color: var(--color-accent)"
+        />
         <button
           class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-base-content transition-colors duration-200 hover:bg-base-content/10"
         >
