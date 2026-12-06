@@ -6,8 +6,9 @@ import { loadHighcharts } from '~/composables/useHighcharts'
 import { getChartThemeColors } from '~/utils'
 import {
   getRealtimeChartData,
-  REALTIME_UPDATE_MS,
   REALTIME_WINDOW_MS,
+  realtimeChartAnimation,
+  updateRealtimeChartWindow,
 } from '~/utils/realtimeChartWindow'
 
 interface SeriesConfig {
@@ -56,11 +57,7 @@ function createChartOptions(): Highcharts.Options {
   return {
     chart: {
       type: 'areaspline',
-      animation: {
-        // Let Highcharts finish the SVG path before the next sample starts.
-        duration: REALTIME_UPDATE_MS - 50,
-        easing: (progress: number) => progress,
-      },
+      animation: realtimeChartAnimation,
       backgroundColor: themeColors.backgroundColor,
     },
     credits: {
@@ -152,15 +149,7 @@ function createChartOptions(): Highcharts.Options {
 watch(
   () => props.windowEnd,
   (end) => {
-    if (!chart) return
-    chart.xAxis[0]?.setExtremes(end - REALTIME_WINDOW_MS, end, false)
-    chart.series.forEach((series, index) => {
-      series.setData(
-        getRealtimeChartData(props.history[index] ?? [], end),
-        false,
-      )
-    })
-    chart.redraw()
+    if (chart) updateRealtimeChartWindow(chart, props.history, end)
   },
 )
 
