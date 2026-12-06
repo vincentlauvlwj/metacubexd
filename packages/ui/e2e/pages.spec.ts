@@ -1,5 +1,5 @@
 import type { ChildProcess } from 'node:child_process'
-import type { BrowserContext, Page } from 'playwright'
+import type { BrowserContext, Locator, Page } from 'playwright'
 import type { Connection } from '../types'
 // Page-based e2e tests for metacubexd dashboard
 // Usage: pnpm test:e2e
@@ -157,6 +157,7 @@ describe('e2E Page Tests', () => {
   let server: ChildProcess | null = null
   let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null
   let context: BrowserContext | null = null
+  let initialStorage: Awaited<ReturnType<BrowserContext['storageState']>>
   let page: Page | null = null
 
   beforeAll(async () => {
@@ -210,6 +211,7 @@ describe('e2E Page Tests', () => {
     await page.waitForSelector('.overview-stat-card', {
       timeout: ELEMENT_TIMEOUT,
     })
+    initialStorage = await context.storageState()
   }, 120000)
 
   afterAll(async () => {
@@ -530,12 +532,27 @@ describe('e2E Page Tests', () => {
       }
     })
 
-    it('should scroll the master-detail pane to top on desktop', async () => {
-      const currentPage = await gotoAppPath(page, '/proxies')
-      await currentPage.setViewportSize({ width: 1024, height: 600 })
+    // Keep the short mock lists scrollable in both the grid and card layouts,
+    // including after a viewport resize. Scrolling itself uses the real pane.
+    async function addScrollRoom(container: Locator) {
+      await container.evaluate((el) => {
+        const spacer = document.createElement('div')
+        spacer.style.minHeight = 'calc(100vh + 360px)'
+        spacer.setAttribute('aria-hidden', 'true')
+        el.append(spacer)
+      })
+    }
 
+    it('should scroll the master-detail pane to top on desktop', async () => {
+      const currentPage = await browser!.newPage({
+        storageState: initialStorage,
+        viewport: { width: 1024, height: 600 },
+      })
       try {
-        await currentPage.getByTitle('Master-detail').click()
+        await gotoAppPath(currentPage, '/proxies')
+        await currentPage
+          .getByRole('button', { name: 'Master-detail', exact: true })
+          .click()
         const detailScrollContainer = currentPage.getByTestId(
           'master-detail-scroll-container',
         )
@@ -547,14 +564,13 @@ describe('e2E Page Tests', () => {
           (element) => element.getBoundingClientRect().top,
         )
 
-        await detailScrollContainer.evaluate((element) => {
-          const spacer = document.createElement('div')
-          spacer.style.flex = '0 0 600px'
-          spacer.setAttribute('aria-hidden', 'true')
-          element.append(spacer)
-          element.scrollTop = 320
-          element.dispatchEvent(new Event('scroll'))
+        await addScrollRoom(detailScrollContainer)
+        await detailScrollContainer.evaluate((el) => {
+          el.scrollTop = 320
         })
+        await expect(
+          detailScrollContainer.evaluate((el) => el.scrollTop),
+        ).resolves.toBe(320)
         await expect(
           detailHeader.evaluate(
             (element) => element.getBoundingClientRect().top,
@@ -574,22 +590,15 @@ describe('e2E Page Tests', () => {
           detailScrollContainer.evaluate((element) => element.scrollTop),
         ).resolves.toBe(0)
       } finally {
-        await currentPage.emulateMedia({ reducedMotion: 'no-preference' })
-        await currentPage.getByTitle('Card').click()
-        await currentPage
-          .getByTestId('proxies-scroll-container')
-          .evaluate((element) => {
-            element.scrollTop = 0
-            element.dispatchEvent(new Event('scroll'))
-          })
-        await currentPage.setViewportSize({ width: 1920, height: 1080 })
+        await currentPage.close()
       }
     })
 
     it('should scroll the active proxy tab to top on mobile', async () => {
-      const currentPage = getPage(page)
-      await currentPage.setViewportSize({ width: 390, height: 844 })
-
+      const currentPage = await browser!.newPage({
+        storageState: initialStorage,
+        viewport: { width: 390, height: 844 },
+      })
       try {
         await gotoAppPath(currentPage, '/proxies')
 
@@ -609,7 +618,6 @@ describe('e2E Page Tests', () => {
 
         await proxyScrollContainer.evaluate((el) => {
           el.scrollTop = 0
-          el.dispatchEvent(new Event('scroll'))
         })
         await expect
           .poll(() => currentPage.getByTestId('scroll-to-top').count(), {
@@ -618,7 +626,6 @@ describe('e2E Page Tests', () => {
           .toBe(0)
         await proxyScrollContainer.evaluate((el) => {
           el.scrollTop = 360
-          el.dispatchEvent(new Event('scroll'))
         })
 
         const scrollToTopButton = currentPage.getByTestId('scroll-to-top')
@@ -648,6 +655,7 @@ describe('e2E Page Tests', () => {
         const providerScrollContainer = currentPage.getByTestId(
           'providers-scroll-container',
         )
+        await addScrollRoom(providerScrollContainer)
         await expect
           .poll(
             () =>
@@ -659,9 +667,11 @@ describe('e2E Page Tests', () => {
           .toBeGreaterThan(320)
         await providerScrollContainer.evaluate((el) => {
           el.scrollTop = 320
-          el.dispatchEvent(new Event('scroll'))
         })
 
+        await expect(
+          providerScrollContainer.evaluate((el) => el.scrollTop),
+        ).resolves.toBe(320)
         const mobileNav = currentPage.getByRole('navigation', {
           name: 'Mobile bottom navigation',
         })
@@ -675,7 +685,6 @@ describe('e2E Page Tests', () => {
         // The floating control remains available after switching to desktop.
         await providerScrollContainer.evaluate((el) => {
           el.scrollTop = 320
-          el.dispatchEvent(new Event('scroll'))
         })
         await expect
           .poll(() => scrollToTopButton.isVisible(), {
@@ -696,8 +705,7 @@ describe('e2E Page Tests', () => {
         await mobileNav.locator('a[href="#/overview"]').click()
         await expectHashPath(currentPage, '/overview')
       } finally {
-        await currentPage.emulateMedia({ reducedMotion: 'no-preference' })
-        await currentPage.setViewportSize({ width: 1920, height: 1080 })
+        await currentPage.close()
       }
     })
   })
