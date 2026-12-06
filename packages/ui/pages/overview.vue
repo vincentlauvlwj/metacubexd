@@ -75,11 +75,11 @@ const connectionsHistory = [globalStore.connectionCountHistory]
 const topProxiesChartOptions = computed<Highcharts.Options>(() => {
   const speedByName = connectionsStore.speedGroupByName
 
-  // Pin DIRECT above the five fastest proxy nodes, even when idle.
+  // Reserve the first of five slots for DIRECT, even when idle.
   const sortedProxies = Object.entries(speedByName)
     .filter(([name]) => name !== 'DIRECT' && !proxiesStore.isProxyGroup(name))
     .sort(([, a], [, b]) => b - a)
-    .slice(0, 5)
+    .slice(0, 4)
   sortedProxies.unshift(['DIRECT', speedByName.DIRECT ?? 0])
 
   const categories = sortedProxies.map(([name]) => name)
@@ -88,6 +88,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
   return {
     chart: {
       type: 'bar',
+      spacing: [2, 8, 2, 4],
       backgroundColor: themeColors.value.backgroundColor,
       animation: false,
     },
@@ -101,17 +102,22 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
     xAxis: {
       categories,
       labels: {
+        distance: 6,
         style: {
           color: themeColors.value.textColor,
+          lineClamp: 1,
         },
       },
       lineColor: themeColors.value.lineColor,
     },
     yAxis: {
+      tickAmount: 4,
       title: {
         text: undefined,
       },
       labels: {
+        distance: 4,
+        rotation: 0,
         style: {
           color: themeColors.value.textColor,
         },
@@ -121,6 +127,14 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
       },
       gridLineColor: themeColors.value.gridLineColor,
       min: 0,
+    },
+    responsive: {
+      rules: [
+        {
+          condition: { maxWidth: 340 },
+          chartOptions: { yAxis: { tickAmount: 3 } },
+        },
+      ],
     },
     tooltip: {
       formatter() {
