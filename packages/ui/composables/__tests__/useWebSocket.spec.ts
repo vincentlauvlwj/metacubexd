@@ -1,3 +1,4 @@
+import type { ConnectionRawMessage, WsMsg } from '~/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, reactive } from 'vue'
 import { useBackendWebSocket } from '../useWebSocket'
@@ -42,6 +43,7 @@ const mockEndpointStore = reactive({
 })
 
 const mockConnectionsStore = {
+  latestConnectionMsg: null as WsMsg,
   updateFromWsMsg: vi.fn(),
 }
 
@@ -93,12 +95,39 @@ describe('composables/useWebSocket', () => {
     mockUseMockMode.mockReturnValue(false)
     mockHasFeature = () => false
     mockKernelState = null
+    mockConnectionsStore.latestConnectionMsg = null
     mockEndpointStore.selectedEndpoint = 'endpoint-a'
     mockEndpointStore.currentEndpoint = {
       url: 'http://localhost:9090',
       secret: 'secret',
     }
   })
+
+  it.each(['stop', 'dropped socket'])(
+    'expires live routes on %s and retains traffic totals',
+    (reason) => {
+      vi.useFakeTimers()
+      const { connect, disconnect } = useBackendWebSocket()
+      try {
+        connect()
+        mockConnectionsStore.latestConnectionMsg = {
+          uploadTotal: 70,
+          downloadTotal: 110,
+          connections: [{ id: 'active' } as ConnectionRawMessage],
+        }
+        if (reason === 'stop') disconnect()
+        else MockWebSocket.instances[0]!.onclose?.(new Event('close'))
+        expect(mockConnectionsStore.latestConnectionMsg).toEqual({
+          uploadTotal: 70,
+          downloadTotal: 110,
+          connections: [],
+        })
+      } finally {
+        disconnect()
+        vi.useRealTimers()
+      }
+    },
+  )
 
   it('closes existing sockets before reconnecting', () => {
     const { connect } = useBackendWebSocket()

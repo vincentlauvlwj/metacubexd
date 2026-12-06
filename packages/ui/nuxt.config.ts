@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import tailwindcss from '@tailwindcss/vite'
+import { globalConnectionsChunks } from './features/global-connections/build'
 import pkg from './package.json'
 
 // `nuxt dev` sets NODE_ENV=development; `nuxt build`/`nuxt generate` set
@@ -118,6 +119,7 @@ export default defineNuxtConfig({
         // The monaco-editor core chunk itself (multi-MB) is lazy; keep it out
         // of precache. Its chunk name contains "monaco".
         '**/monaco-*.js',
+        '**/global-connections-*.js',
       ],
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       // Keep skipWaiting/clientsClaim off to prevent iOS Safari refresh loops (#1740).
@@ -243,7 +245,7 @@ export default defineNuxtConfig({
     build: {
       chunkSizeWarningLimit: 1000,
     },
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), globalConnectionsChunks()],
   },
 
   // Disable app manifest to avoid 404 errors for _nuxt/builds/meta/*.json

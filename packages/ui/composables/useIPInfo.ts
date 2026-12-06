@@ -21,12 +21,15 @@ function parseIPSBResponse(data: IPSBResponse): IPInfo {
     country: data.country,
     city: data.city,
     asn: data.asn,
-    org: data.asn_organization,
+    org: data.organization || data.asn_organization,
+    latitude: data.latitude,
+    longitude: data.longitude,
   }
 }
 
 // Parse ipwho.is response
 function parseIPWhoIsResponse(data: IPWhoIsResponse): IPInfo {
+  if (data.success === false) throw new Error('ipwho.is lookup failed')
   return {
     ip: data.ip,
     country: data.country,
@@ -44,26 +47,37 @@ function parseIPWhoIsResponse(data: IPWhoIsResponse): IPInfo {
 
 // Parse ipapi.is response
 function parseIPAPIResponse(data: IPAPIResponse): IPInfo {
+  if (data.error) throw new Error('ipapi.is lookup failed')
   return {
     ip: data.ip,
-    country: data.location?.country,
-    countryCode: data.location?.country_code,
+    country: data.location?.country || data.cc || undefined,
+    countryCode: data.location?.country_code || data.cc || undefined,
     city: data.location?.city,
     region: data.location?.state,
-    asn: data.asn?.asn,
-    org: data.asn?.org,
+    asn: data.asn?.asn ?? data.asn_num ?? undefined,
+    org:
+      data.asn?.org ||
+      data.asn_org ||
+      data.company?.name ||
+      data.company_name ||
+      undefined,
     isProxy: data.is_proxy,
     isVPN: data.is_vpn,
-    latitude: data.location?.latitude,
-    longitude: data.location?.longitude,
+    latitude: data.location?.latitude ?? data.lat ?? undefined,
+    longitude: data.location?.longitude ?? data.lon ?? undefined,
     timezone: data.location?.timezone,
   }
 }
 
 // Fetch IP information from a specific provider
-export async function fetchIPInfo(provider: IPProvider): Promise<IPInfo> {
+export async function fetchIPInfo(
+  provider: IPProvider,
+  signal?: AbortSignal,
+): Promise<IPInfo> {
   const url = IP_ENDPOINTS[provider]
-  const response = await ky.get(url, { timeout: 10000 }).json()
+  const response = await ky
+    .get(url, { timeout: 10000, cache: 'no-store', signal })
+    .json()
 
   switch (provider) {
     case 'ip.sb':

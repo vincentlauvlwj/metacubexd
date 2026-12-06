@@ -13,6 +13,8 @@ import {
   IconServer,
 } from '@tabler/icons-vue'
 import byteSize from 'byte-size'
+import CurrentIPCard from '~/features/current-ip/CurrentIPCard.vue'
+import GlobalConnectionsCard from '~/features/global-connections/GlobalConnectionsCard.vue'
 import { getChartThemeColors } from '~/utils'
 import { REALTIME_UPDATE_MS } from '~/utils/realtimeChartWindow'
 
@@ -41,7 +43,9 @@ const themeColors = computed(() => {
   return getChartThemeColors('download')
 })
 
-const chartWindowEnd = useTimestamp({ interval: REALTIME_UPDATE_MS })
+const chartWindowEnd = useTimestamp({
+  scheduler: (tick) => useIntervalFn(tick, REALTIME_UPDATE_MS),
+})
 
 // Traffic chart config
 const trafficSeriesConfig = computed(() => [
@@ -304,8 +308,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
       </div>
     </div>
 
-    <!-- Match the former network info row: both info cards size it from md up,
-         and the latency card alone sizes it on smaller screens. -->
+    <!-- The latency and current IP cards size the chart rows. -->
     <div
       class="grid min-w-0 shrink-0 auto-rows-fr grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3"
     >
@@ -367,11 +370,13 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
         style="--overview-icon-color: var(--color-green-600)"
       />
 
-      <IPInfoCard
-        class="min-w-0 max-md:overflow-y-auto max-md:contain-size"
+      <CurrentIPCard
+        class="min-w-0"
         style="--overview-icon-color: var(--icon-ip)"
       />
     </div>
+
+    <GlobalConnectionsCard />
 
     <!-- Network Topology -->
     <div class="rounded-xl border border-base-content/10 bg-base-200 p-4">

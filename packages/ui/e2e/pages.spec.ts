@@ -230,6 +230,153 @@ describe('e2E Page Tests', () => {
   })
 
   describe('overview Page', () => {
+    it('compares two current IP services and retries a failed row independently', async () => {
+      const view = await browser!.newPage({ locale: 'en-US' })
+      try {
+        await view.addInitScript(() => {
+          localStorage.setItem('selectedEndpoint', 'mock-endpoint')
+          localStorage.setItem(
+            'endpointList',
+            JSON.stringify([
+              { id: 'mock-endpoint', url: 'http://127.0.0.1:9090', secret: '' },
+            ]),
+          )
+        })
+        let ipipAttempts = 0
+        await view.route('https://myip.ipip.net/json', (route) =>
+          route.fulfill({
+            json:
+              ++ipipAttempts === 1
+                ? { ret: 'failed' }
+                : {
+                    ret: 'ok',
+                    data: {
+                      ip: '192.0.2.1',
+                      location: ['China', 'Shanghai', 'Shanghai', 'ISP'],
+                    },
+                  },
+          }),
+        )
+        await view.route('https://api.ip.sb/geoip', (route) =>
+          route.fulfill({
+            json: {
+              ip: '203.0.113.1',
+              country: 'Japan',
+              organization: 'Example ISP',
+            },
+          }),
+        )
+        let whoisRequests = 0
+        const ipv6 = '2001:db8:1234:5678:9abc:def0:1234:5678'
+        const whoisReady = Promise.withResolvers<void>()
+        await view.route('https://ipwho.is/', async (route) => {
+          whoisRequests++
+          await whoisReady.promise
+          await route.fulfill({
+            json: { success: true, ip: ipv6, country: 'France' },
+          })
+        })
+        await view.goto(`${BASE_URL}/#/overview`)
+        const card = view.getByRole('region', { name: 'Current IP' })
+        const first = card.getByRole('combobox', {
+          name: 'Public IP service 1',
+        })
+        const second = card.getByRole('combobox', {
+          name: 'Public IP service 2',
+        })
+        expect(await first.inputValue()).toBe('ipip.net')
+        expect(await second.inputValue()).toBe('ip.sb')
+        expect(await first.locator('option').allTextContents()).toEqual([
+          'ipip.net',
+          'ip.sb',
+          'ipwho.is',
+          'ipapi.is',
+        ])
+        await card.getByText('IP lookup failed').waitFor()
+        await card.getByText('Japan Example ISP').waitFor()
+        expect(await card.getByText('203.0.113.1').isVisible()).toBe(true)
+        await card.getByRole('button', { name: 'Retry' }).click()
+        await card.getByText('China Shanghai ISP').waitFor()
+        await card.getByText('192.0.2.1').waitFor()
+        const globe = view.locator('#global-connections-map')
+        const originService = globe.getByRole('combobox', {
+          name: 'Public IP service',
+        })
+        expect(await originService.locator('option').allTextContents()).toEqual(
+          await first.locator('option').allTextContents(),
+        )
+        await globe.getByText('203.0.113.1', { exact: true }).waitFor()
+        await originService.selectOption('ipip.net')
+        await globe.getByText('192.0.2.1', { exact: true }).waitFor()
+        expect(
+          await view
+            .getByRole('button', { name: 'Show or hide local IP' })
+            .count(),
+        ).toBe(0)
+        await second.selectOption('ipwho.is')
+        await originService.selectOption('ipwho.is')
+        whoisReady.resolve()
+        await card.getByText(ipv6).waitFor()
+        await globe.getByText(ipv6, { exact: true }).waitFor()
+        expect(whoisRequests).toBe(1)
+        await view.reload()
+        await card.getByText(ipv6).waitFor()
+        await globe.getByText(ipv6, { exact: true }).waitFor()
+        expect(await second.inputValue()).toBe('ipwho.is')
+      } finally {
+        await view.close()
+      }
+    })
+
+    it('shows global connections above topology with controls in its header', async () => {
+      const pageView = await gotoAppPath(page, '/overview')
+      await pageView.evaluate(() => {
+        localStorage.setItem('showGlobalConnections', 'false')
+      })
+      await pageView.reload()
+      const title = pageView.getByRole('heading', {
+        name: 'Global connections',
+      })
+      const header = pageView.locator('header').filter({ has: title })
+      const map = pageView.locator('#global-connections-map')
+      await title.waitFor({ timeout: ELEMENT_TIMEOUT })
+      expect(await map.isVisible()).toBe(true)
+      expect(
+        await pageView
+          .getByRole('button', { name: 'Global connections', exact: true })
+          .count(),
+      ).toBe(0)
+
+      const headings = await pageView.getByRole('heading').allTextContents()
+      const names = headings.map((heading) => heading.trim())
+      expect(names[names.indexOf('Global connections') + 1]).toBe(
+        'Network Topology',
+      )
+
+      const styles = header.getByRole('group', { name: 'Globe style' })
+      const flat = styles.getByRole('button', { name: 'Flat', exact: true })
+      const space = styles.getByRole('button', { name: 'Space', exact: true })
+      expect(await flat.isVisible()).toBe(true)
+      await space.click()
+      expect(await space.getAttribute('aria-pressed')).toBe('true')
+      expect(await flat.getAttribute('aria-pressed')).toBe('false')
+
+      const twoD = header.getByRole('button', { name: '2D', exact: true })
+      await twoD.click()
+      expect(await twoD.getAttribute('aria-pressed')).toBe('true')
+      expect(await styles.isVisible()).toBe(false)
+      await header.getByRole('button', { name: 'Expand globe view' }).click()
+      const restore = header.getByRole('button', { name: 'Restore globe view' })
+      await restore.waitFor()
+      await pageView.keyboard.press('Escape')
+      await restore.waitFor({ state: 'detached' })
+      expect(await map.isVisible()).toBe(true)
+      await header.getByRole('button', { name: '3D', exact: true }).click()
+      expect(await space.getAttribute('aria-pressed')).toBe('true')
+      await flat.click()
+      expect(await flat.getAttribute('aria-pressed')).toBe('true')
+    })
+
     it('should display stats container and charts', async () => {
       const currentPage = await gotoAppPath(page, '/overview')
 

@@ -5,6 +5,9 @@ export interface IPSBResponse {
   city?: string
   asn?: number
   asn_organization?: string
+  organization?: string
+  latitude?: number
+  longitude?: number
 }
 
 export interface IPWhoIsResponse {
@@ -48,6 +51,13 @@ export interface IPWhoIsResponse {
 
 export interface IPAPIResponse {
   ip: string
+  error?: string
+  cc?: string | null
+  lat?: number | null
+  lon?: number | null
+  asn_num?: number | null
+  asn_org?: string | null
+  company_name?: string | null
   rir: string
   is_bogon: boolean
   is_mobile: boolean

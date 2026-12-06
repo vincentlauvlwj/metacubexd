@@ -54,6 +54,14 @@ export function useBackendWebSocket() {
     ws.close()
   }
 
+  const clearLiveConnections = () => {
+    const last = connectionsStore.latestConnectionMsg
+    if (last?.connections?.length) {
+      // Expire live endpoints while retaining the last reported totals.
+      connectionsStore.latestConnectionMsg = { ...last, connections: [] }
+    }
+  }
+
   // Debounced reconnect. A backend restart ("Restart Core") drops every socket
   // at once, so coalesce into a single attempt; each failed attempt's socket
   // fires onclose again, so this keeps retrying until the backend is back.
@@ -104,6 +112,7 @@ export function useBackendWebSocket() {
 
     ws.onclose = () => {
       if (!isCurrent()) return
+      if (ws === connectionsWs) clearLiveConnections()
       scheduleReconnect()
     }
 
@@ -251,6 +260,7 @@ export function useBackendWebSocket() {
     }
 
     closeWs(connectionsWs)
+    clearLiveConnections()
     closeWs(trafficWs)
     closeWs(memoryWs)
     closeWs(logsWs)
