@@ -101,6 +101,14 @@ option {
   color: var(--color-base-content);
 }
 
+.proxy-name-select option {
+  font-family: inherit;
+}
+
+.font-twemoji .proxy-name-mono {
+  font-family: 'Twemoji Mozilla', var(--font-mono);
+}
+
 /* Default font - Ubuntu from @nuxt/fonts */
 body {
   font-family:

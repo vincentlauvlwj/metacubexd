@@ -88,6 +88,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
   return {
     chart: {
       type: 'bar',
+      style: { fontFamily: 'inherit' },
       spacing: [2, 8, 2, 4],
       backgroundColor: themeColors.value.backgroundColor,
       animation: false,

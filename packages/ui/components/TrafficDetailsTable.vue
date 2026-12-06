@@ -312,6 +312,7 @@ watch(
                   >
                     <span
                       class="mb-1 truncate border-b border-base-content/5 pb-1 font-mono text-[9px] font-bold text-secondary sm:text-[10px]"
+                      :class="{ 'proxy-name-mono': item.kind === 'outbound' }"
                       :title="
                         (item.kind === 'sourceIP' &&
                           labelTitle?.(item.label)) ||

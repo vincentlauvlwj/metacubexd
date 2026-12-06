@@ -13,6 +13,7 @@ import { buildTopology } from './topology'
 const SankeyChart = defineAsyncComponent(() => import('./SankeyChart.vue'))
 const { t } = useI18n()
 const connections = useConnectionsStore()
+const globalStore = useGlobalStore()
 const config = useConfigStore()
 const reverseDns = useReverseDns()
 const { sourceLabel, filterConnections } = useConnectionFilters()
@@ -80,7 +81,7 @@ watch(expanded, async () => {
     :class="{ 'min-h-[28rem]': expanded }"
     :aria-label="expanded ? undefined : t('connectionTopology')"
   >
-    <Teleport to="body" :disabled="!expanded">
+    <Teleport :to="globalStore.rootElement ?? 'body'" :disabled="!expanded">
       <div
         :class="
           expanded &&

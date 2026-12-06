@@ -345,9 +345,10 @@ const onCopyShareUrl = async () => {
 
 <template>
   <div class="flex h-full flex-col gap-4 overflow-y-auto p-2">
+    <NuxtPage v-if="$route.params.id" />
     <!-- No-agent fallback: page renders nothing useful; keep an empty guard. -->
     <div
-      v-if="ready && !hasFeature('profiles')"
+      v-else-if="ready && !hasFeature('profiles')"
       class="flex h-full items-center justify-center text-base-content/60"
     >
       {{ t('profilesEmpty') }}

@@ -116,6 +116,8 @@ watch(
     width,
     height,
     () => config.curTheme,
+    () => config.enableTwemoji,
+    () => config.fontFamily,
     locale,
     reducedMotion,
   ],

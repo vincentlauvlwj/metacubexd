@@ -87,7 +87,7 @@ const hasRun = computed(() => Object.keys(results.value).length > 0)
         </label>
         <select
           v-model="selectedNode"
-          class="select-bordered select w-full"
+          class="proxy-name-select select-bordered select w-full"
           :disabled="isRunning"
         >
           <option v-if="selectableNames.length === 0" value="">

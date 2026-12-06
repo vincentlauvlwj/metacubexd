@@ -8,6 +8,7 @@ useHead({
 })
 
 const configStore = useConfigStore()
+const { rootFontFamily } = useAppearance()
 
 // vue-sonner defaults to a light theme, but the app default theme is dark, so an
 // unbound toaster ships bright cards over a dark UI. Derive the toaster theme
@@ -54,7 +55,11 @@ onMounted(() => nextTick(syncToasterTheme))
     <Toaster
       position="top-center"
       :theme="toasterTheme"
-      :toast-options="{ descriptionClass: 'whitespace-pre-wrap' }"
+      :toast-options="{
+        descriptionClass: 'whitespace-pre-wrap',
+        class: configStore.enableTwemoji ? 'font-twemoji' : undefined,
+        style: { fontFamily: rootFontFamily || undefined },
+      }"
       rich-colors
     />
   </Teleport>

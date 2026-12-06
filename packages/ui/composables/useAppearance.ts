@@ -84,11 +84,13 @@ export function useAppearance() {
     ),
   }))
 
-  // Custom font stack: chosen family first, then the default CJK-aware fallback.
+  // Twemoji is scoped to flags, so other glyphs still use the chosen UI font.
   const FONT_FALLBACK = `'Ubuntu', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif`
-  const rootFontFamily = computed(() =>
-    configStore.fontFamily ? `${configStore.fontFamily}, ${FONT_FALLBACK}` : '',
-  )
+  const rootFontFamily = computed(() => {
+    if (!configStore.fontFamily) return ''
+    const flagFont = configStore.enableTwemoji ? "'Twemoji Mozilla', " : ''
+    return `${flagFont}${configStore.fontFamily}, ${FONT_FALLBACK}`
+  })
 
   // Apply / remove custom theme color overrides on <html>.
   function applyCustomThemeColors() {

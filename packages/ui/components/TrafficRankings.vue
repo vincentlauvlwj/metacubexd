@@ -41,9 +41,10 @@ const { t } = useI18n()
         <div class="flex items-center justify-between gap-2">
           <span
             class="min-w-0 flex-1 truncate font-mono text-sm font-medium"
-            :class="
-              selectedRow === row.label ? 'text-primary' : 'text-base-content'
-            "
+            :class="[
+              selectedRow === row.label ? 'text-primary' : 'text-base-content',
+              { 'proxy-name-mono': row.kind === 'outbound' },
+            ]"
             :title="
               (row.kind === 'sourceIP' && labelTitle?.(row.label)) || undefined
             "

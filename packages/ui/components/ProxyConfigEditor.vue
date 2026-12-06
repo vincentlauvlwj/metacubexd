@@ -714,7 +714,7 @@ defineExpose({ open })
           <div class="mt-2 flex gap-2">
             <select
               v-model="nextMember"
-              class="select-bordered select min-w-0 flex-1 select-sm"
+              class="proxy-name-select select-bordered select min-w-0 flex-1 select-sm"
             >
               <option value="">{{ t('routingEditorSelectMember') }}</option>
               <option v-for="name in memberNames" :key="name" :value="name">

@@ -940,7 +940,7 @@ if (import.meta.client) {
               </div>
               <div class="mt-3 grid gap-2 xl:hidden">
                 <select
-                  class="select-bordered select select-xs"
+                  class="proxy-name-select select-bordered select select-xs"
                   :aria-label="t('visualEditorProxy')"
                   @change="selectGroupBinding(index, 'proxies', $event)"
                 >
