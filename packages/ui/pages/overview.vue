@@ -5,14 +5,13 @@ import {
   IconArrowsUpDown,
   IconArrowUpRight,
   IconChartBarPopular,
-  IconChevronDown,
   IconCloud,
   IconCpu,
-  IconNetwork,
   IconPlugConnected,
   IconServer,
 } from '@tabler/icons-vue'
 import byteSize from 'byte-size'
+import ConnectionTopologyCard from '~/features/connection-topology/ConnectionTopologyCard.vue'
 import CurrentIPCard from '~/features/current-ip/CurrentIPCard.vue'
 import GlobalConnectionsCard from '~/features/global-connections/GlobalConnectionsCard.vue'
 import { getChartThemeColors } from '~/utils'
@@ -378,31 +377,7 @@ const topProxiesChartOptions = computed<Highcharts.Options>(() => {
 
     <GlobalConnectionsCard />
 
-    <!-- Network Topology -->
-    <div class="rounded-xl border border-base-content/10 bg-base-200 p-4">
-      <div
-        class="flex cursor-pointer items-center justify-between"
-        @click="
-          configStore.showNetworkTopology = !configStore.showNetworkTopology
-        "
-      >
-        <OverviewCardTitle
-          :icon="IconNetwork"
-          :title="t('networkTopology')"
-          style="--overview-icon-color: var(--color-accent)"
-        />
-        <button
-          class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-base-content transition-colors duration-200 hover:bg-base-content/10"
-        >
-          <IconChevronDown
-            :size="20"
-            class="transition-transform duration-300"
-            :class="{ 'rotate-180': configStore.showNetworkTopology }"
-          />
-        </button>
-      </div>
-      <NetworkTopology v-if="configStore.showNetworkTopology" class="mt-4" />
-    </div>
+    <ConnectionTopologyCard :key="endpointStore.selectedEndpoint" />
   </div>
 </template>
 

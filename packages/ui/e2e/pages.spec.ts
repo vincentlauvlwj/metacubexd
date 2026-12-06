@@ -350,7 +350,7 @@ describe('e2E Page Tests', () => {
       const headings = await pageView.getByRole('heading').allTextContents()
       const names = headings.map((heading) => heading.trim())
       expect(names[names.indexOf('Global connections') + 1]).toBe(
-        'Network Topology',
+        'Connection topology',
       )
 
       const styles = header.getByRole('group', { name: 'Globe style' })
@@ -375,6 +375,55 @@ describe('e2E Page Tests', () => {
       expect(await space.getAttribute('aria-pressed')).toBe('true')
       await flat.click()
       expect(await flat.getAttribute('aria-pressed')).toBe('true')
+    })
+
+    it('shares connection filters with the live topology and can pause and expand it', async () => {
+      const view = await context!.newPage()
+      try {
+        await gotoAppPath(view, '/connections')
+        await view.getByRole('searchbox').fill('absent-host.invalid')
+        await gotoAppPath(view, '/overview')
+        const card = view.getByRole('region', { name: 'Connection topology' })
+        await card.scrollIntoViewIfNeeded()
+        await card.getByText('No data').waitFor()
+        const filter = card.getByRole('checkbox', {
+          name: 'Apply connection filters',
+        })
+        await filter.uncheck()
+        const chart = view.getByRole('img', { name: 'Connection topology' })
+        const nodeLabels = chart.locator('svg text')
+        await nodeLabels.first().waitFor()
+        expect(await nodeLabels.allTextContents()).not.toContainEqual(
+          expect.stringMatching(/^[0-3]:/),
+        )
+        await card
+          .getByRole('button', { name: 'Pause topology updates' })
+          .click()
+        await filter.check()
+        expect(await chart.isVisible()).toBe(true)
+        await card
+          .getByRole('button', { name: 'Resume topology updates' })
+          .click()
+        await card.getByText('No data').waitFor()
+        await filter.uncheck()
+        await view.setViewportSize({ width: 375, height: 740 })
+        await card.getByRole('button', { name: 'Expand topology view' }).click()
+        const restore = view.getByRole('button', {
+          name: 'Restore topology view',
+        })
+        await restore.waitFor()
+        await expect
+          .poll(() => chart.evaluate((el) => el.clientWidth > el.clientHeight))
+          .toBe(true)
+        await view.keyboard.press('Escape')
+        await restore.waitFor({ state: 'detached' })
+        await card
+          .getByRole('button', { name: 'Expand topology view' })
+          .waitFor()
+        await filter.check()
+      } finally {
+        await view.close()
+      }
     })
 
     it('should display stats container and charts', async () => {

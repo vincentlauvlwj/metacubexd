@@ -14,11 +14,7 @@ import {
   connectionsToJSON,
 } from '~/components/connections/connectionsExport'
 import { sortConnections } from '~/components/connections/connectionSort'
-import { connectionMatchesGlobalFilter } from '~/components/connections/globalFilter'
-import {
-  chainMatchesQuickFilter,
-  parseQuickFilterTerms,
-} from '~/components/connections/quickFilter'
+import { useConnectionFilters } from '~/components/connections/useConnectionFilters'
 import {
   closeAllConnectionsAPI,
   closeSingleConnectionAPI,
@@ -43,9 +39,13 @@ const selectedConnection = ref<Connection | null>(null)
 const activeTab = ref<'active' | 'closed'>('active')
 
 // Filter state
-const globalFilter = ref('')
-const enableQuickFilter = useLocalStorage('enableQuickFilter', false)
-const sourceIPFilter = ref('')
+const {
+  globalFilter,
+  enableQuickFilter,
+  sourceIPFilter,
+  sourceLabel,
+  filterConnections,
+} = useConnectionFilters()
 
 // Sort state
 const sortColumn = useLocalStorage('connectionsTableSortColumn', 'ConnectTime')
@@ -88,9 +88,7 @@ function getRule(conn: Connection) {
 
 // Group/sort key (manual tag or raw IP).
 function getSourceIP(conn: Connection) {
-  const src = conn.metadata.sourceIP || t('inner')
-  const tag = configStore.clientSourceIPTags.find((tag) => tag.sourceIP === src)
-  return tag?.tagName || src
+  return sourceLabel(conn.metadata.sourceIP)
 }
 
 // Display label: manual tag -> resolved hostname -> raw IP.
@@ -476,41 +474,15 @@ const tableSizeClass = computed(() =>
 
 // Filtered and sorted connections
 const filteredConnections = computed(() => {
-  let connections =
+  const connections =
     activeTab.value === 'active'
       ? connectionsStore.activeConnections
       : connectionsStore.closedConnections
-
-  // Apply quick filter
-  if (enableQuickFilter.value && configStore.quickFilterText) {
-    const terms = parseQuickFilterTerms(configStore.quickFilterText)
-    if (terms.length > 0) {
-      connections = connections.filter(
-        (conn) => !chainMatchesQuickFilter(conn.chains, terms),
-      )
-    }
-  }
-
-  // Apply source IP filter
-  if (sourceIPFilter.value) {
-    connections = connections.filter((conn) => {
-      const src = conn.metadata.sourceIP || t('inner')
-      const tagged = configStore.clientSourceIPTags.find(
-        (tag) => tag.sourceIP === src,
-      )
-      const displayIP = tagged?.tagName || src
-      return displayIP === sourceIPFilter.value
-    })
-  }
-
-  // Apply global filter
-  if (globalFilter.value) {
-    connections = connections.filter((conn) =>
-      connectionMatchesGlobalFilter(conn, globalFilter.value),
-    )
-  }
-
-  return sortConnections(connections, sortColumn.value, sortDesc.value)
+  return sortConnections(
+    filterConnections(connections),
+    sortColumn.value,
+    sortDesc.value,
+  )
 })
 
 // Pagination

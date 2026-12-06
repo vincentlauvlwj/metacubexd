@@ -3,7 +3,7 @@
 ## zashboard
 
 The globe renderer, connection routes, GeoIP worker, IndexedDB storage, MMDB reader,
-globe interface, and current IP card are adapted from [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard/tree/a35833eec890c2aaa2bfe5f8797892a6998b4c78).
+globe interface, connection topology Sankey diagram, and current IP card are adapted from [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard/tree/a35833eec890c2aaa2bfe5f8797892a6998b4c78).
 
 Copyright 2024 Zephyruso
 
@@ -80,3 +80,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## Apache ECharts
+
+The connection topology chart uses Apache ECharts and ZRender. Their copyright notices and license terms are included in [ECharts licenses](./echarts-licenses.txt).
